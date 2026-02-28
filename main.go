@@ -7,35 +7,33 @@ import (
 
 func main() {
 	str := &examples.StrProcessor{}
-	intProc := &examples.IntProcessor{}
-
-	strOutput, err := examples.ImportantProcess(
+	strOutput, err := examples.Workflow(
 		str.Get,
 		str.Processor,
 	)
-
 	if err != nil {
 		return
 	}
-	fmt.Println(strOutput)
+	fmt.Println(*strOutput)
 
-	intOutput, err := examples.ImportantProcess(
+	intProc := &examples.IntProcessor{}
+	intOutput, err := examples.Workflow(
 		intProc.Get,
 		intProc.Processor,
 	)
 	if err != nil {
 		return
 	}
+	fmt.Println(*intOutput)
 
-	mockedOutput, err := examples.ImportantProcess(
+	mockedOutput, err := examples.Workflow(
 		func() []int {
-			return []int{1, 2, 3}
+			return []int{5, 5, 5, 5}
 		},
 		intProc.Processor,
 	)
 	if err != nil {
 		return
 	}
-	fmt.Println(intOutput)
-	_ = mockedOutput
+	fmt.Println(*mockedOutput)
 }

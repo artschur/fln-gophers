@@ -29,50 +29,53 @@ func (s *IntProcessor) Processor(in []int) (int, error) {
 	for _, val := range in {
 		sum += val
 	}
-
 	return sum, nil
 }
 
-func VeryImportantProcess[TipoEntrada, TipoSaida any](
-	fetcher func() TipoEntrada,
-	processor func(TipoEntrada) (TipoSaida, error),
-) (TipoSaida, error) {
-	slog.Info("started fetching")
-	res := fetcher()
-	slog.Info("finished fetching")
-
-	slog.Info("started processing")
-	processed, err := processor(res)
-	if err != nil {
-		return processed, err
-	}
-	slog.Info("finished processing")
-
-	return processed, nil
+type genericProcessor[T, Out any] interface {
+	Get() []T
+	Process([]T) (Out, error)
 }
 
-type genericInterface[T, Out any] interface {
-	Get() T
-	Process(T) (Out, error)
-}
-
-func ImportantProcess[TipoEntrada any, TipoSaida any](
-	fetcher func() []TipoEntrada,
-	processor func([]TipoEntrada) (TipoSaida, error),
-) (TipoSaida, error) {
+func IWorkflow[TipoEntrada any, TipoSaida any](
+	p genericProcessor[TipoEntrada, TipoSaida],
+) (*TipoSaida, error) {
+	start := time.Now()
 	slog.Info("started to fetch")
 
-	fetchStart := time.Now()
-	fetchedData := fetcher()
-	slog.Info("fetched items", "count", len(fetchedData), "duration", time.Since(fetchStart).Seconds())
+	data := p.Get()
+	slog.Info("fetched items", "count", len(data), "duration", time.Since(start).Seconds())
 
 	processStart := time.Now()
-	output, err := processor(fetchedData)
-	if err != nil {
-		slog.Error("failed processing input", "err", err)
-		return output, err
-	}
-	slog.Info("processed items", "count", len(fetchedData), "duration", time.Since(processStart).Seconds())
 
-	return output, nil
+	res, err := p.Process(data)
+	if err != nil {
+		slog.Error("failed processing batch", "err", err)
+		return nil, err
+	}
+
+	slog.Info("processed items", "duration", time.Since(processStart).Seconds())
+	return &res, nil
+}
+
+func Workflow[TipoEntrada any, TipoSaida any](
+	fetcher func() []TipoEntrada,
+	processor func([]TipoEntrada) (TipoSaida, error),
+) (*TipoSaida, error) {
+	start := time.Now()
+	slog.Info("started to fetch")
+
+	data := fetcher()
+	slog.Info("fetched items", "count", len(data), "duration", time.Since(start).Seconds())
+
+	processStart := time.Now()
+
+	res, err := processor(data)
+	if err != nil {
+		slog.Error("failed processing batch", "err", err)
+		return nil, err
+	}
+
+	slog.Info("processed items", "duration", time.Since(processStart).Seconds())
+	return &res, nil
 }
