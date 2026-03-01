@@ -58,26 +58,6 @@ func BatchSms(batch []SmsMessage, size int) ([][]SmsMessage, error) {
 	return res, nil
 }
 
-func Batchh[TipoQualquer any](batch []TipoQualquer, size int) ([][]TipoQualquer, error) {
-	if size <= 0 {
-		return nil, ErrInvalidBatchSize
-	}
-
-	batchCapacity := len(batch) + size - 1/size
-	res := make([][]TipoQualquer, 0, batchCapacity) // just set the capacity
-
-	for i := 0; i < len(batch); i += size {
-		end := i + size
-		if end > len(batch) {
-			// if we get to the end of the batch stop there.
-			end = len(batch)
-		}
-		res = append(res, batch[i:end])
-	}
-
-	return res, nil
-}
-
 func Batch[TipoQualquer any](batch []TipoQualquer, size int) ([][]TipoQualquer, error) {
 	// precisamos arredondar pra cima se o ultimo array for 'quebrado'
 	if size <= 0 {
